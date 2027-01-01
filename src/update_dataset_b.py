@@ -31,6 +31,25 @@ def generate_model_b_dataset():
     print(f"Loading raw dataset from: {INPUT_CSV}")
     df = pd.read_csv(INPUT_CSV)
     df.columns = df.columns.str.lower()
+    df['label'] = df['label'].str.strip().str.lower()
+    
+    # Standardize rainfall to annual scale (mm/yr) for original crop rows only
+    tree_species = {
+        'bamboo', 'eucalyptus', 'poplar', 'subabul',
+        'acacia', 'teak', 'mahogany', 'sandalwood'
+    }
+    is_crop = ~df['label'].isin(tree_species)
+    if df.loc[is_crop, 'rainfall'].max() < 400:
+        print("Scaling original crop rainfall to annual mm/yr (x 6.0)...")
+        df.loc[is_crop, 'rainfall'] = (df.loc[is_crop, 'rainfall'] * 6.0).round(2)
+
+    print(
+        f"Unified rainfall range - "
+        f"Crops: {df.loc[is_crop, 'rainfall'].min():.1f} to {df.loc[is_crop, 'rainfall'].max():.1f} mm/yr | "
+        f"Trees: {df.loc[~is_crop, 'rainfall'].min():.1f} to {df.loc[~is_crop, 'rainfall'].max():.1f} mm/yr"
+    )
+    
+    
 
     # 2. Baseline Mean Above-Ground Biomass Growth Rate (t/ha/yr)
     species_biomass_baselines = {
